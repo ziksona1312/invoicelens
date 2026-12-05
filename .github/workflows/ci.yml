@@ -25,7 +25,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U invoicelens" --health-interval 5s --health-retries 10
       redis:
-        image: redis:7-alpine
+        image: redis:8-alpine
         ports: ["6379:6379"]
         options: >-
           --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
