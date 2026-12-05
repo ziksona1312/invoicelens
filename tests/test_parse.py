@@ -69,3 +69,11 @@ def test_total_fallback_has_low_confidence():
     ex = parse_text("Some Vendor\nSomething 10.00\nOther 99.90\n")
     assert ex.total == 99.9
     assert ex.confidence["total"] < 0.7
+
+
+def test_parse_sr_racun_subtotal():
+    text = "Sava Komerc doo\nUkupno bez PDV-a 2.400,00\nPDV (20%) 480,00\nUkupno 2.880,00 RSD"
+    ex = parse_text(text)
+    assert ex.subtotal == 2400
+    assert ex.vat == 480
+    assert ex.total == 2880
