@@ -56,7 +56,7 @@ services:
 
   storage:
     # SeaweedFS: master + volume + filer + S3 gateway in one container (see docs/adr/0004).
-    image: chrislusf/seaweedfs:4.55
+    image: chrislusf/seaweedfs:4.56
     restart: unless-stopped
     command: ["server", "-ip.bind=0.0.0.0", "-dir=/data", "-s3", "-s3.port=8333", "-master.volumeSizeLimitMB=1024"]
     environment:
