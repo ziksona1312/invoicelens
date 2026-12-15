@@ -24,6 +24,13 @@ service = [
     "boto3>=1.35",
     "prometheus-client>=0.21",
 ]
+infra = [
+    # Ansible controller + tests (phase 4). ansible-core 2.20+ needs Python 3.12+.
+    "ansible-core>=2.20",
+    "ansible-lint>=25",
+    "molecule>=25",
+    "molecule-plugins[docker]>=25",
+]
 dev = [
     "pytest>=8",
     "ruff>=0.5",

@@ -1,0 +1,10 @@
+---
+# Small, boring tools every server should have.
+base_packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - htop
+  - jq
+  - less
+  - vim-tiny

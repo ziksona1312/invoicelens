@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[DEFAULT]
+backend = systemd
+bantime = {{ hardening_fail2ban_bantime }}
+findtime = {{ hardening_fail2ban_findtime }}
+maxretry = {{ hardening_fail2ban_maxretry }}
+
+[sshd]
+enabled = true

@@ -1,0 +1,41 @@
+---
+# Tests site.yml in a throwaway copy of the local host image:
+#   make molecule   (builds infra/host first)
+# Steps: create, converge, idempotence (second run must change nothing), verify, destroy.
+dependency:
+  name: galaxy
+  enabled: false
+  options:
+    requirements-file: ${MOLECULE_PROJECT_DIRECTORY}/requirements.yml
+driver:
+  name: docker
+platforms:
+  - name: invoicelens-host-molecule
+    image: invoicelens-host:local
+    pre_build_image: true
+    pull: false
+    privileged: true
+    cgroupns_mode: host
+    command: /sbin/init
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+      - /var/lib/docker
+      - /var/lib/containerd
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+    groups:
+      - app_hosts
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/roles
+  inventory:
+    group_vars:
+      app_hosts:
+        hardening_allowed_tcp_ports: [22, 8080]
+  playbooks:
+    converge: ../../site.yml
+verifier:
+  name: ansible

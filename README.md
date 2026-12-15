@@ -2,6 +2,7 @@
 
 ![ci](https://github.com/ziksona1312/invoicelens/actions/workflows/ci.yml/badge.svg)
 ![release](https://github.com/ziksona1312/invoicelens/actions/workflows/release.yml/badge.svg)
+![ansible](https://github.com/ziksona1312/invoicelens/actions/workflows/ansible.yml/badge.svg)
 
 Invoice intake pipeline: read a PDF (text layer or OCR), extract the fields, check them against
 business rules, and decide **approve**, **review** or **reject**. Accuracy is measured against
@@ -97,12 +98,27 @@ Design: [ADR 0003](docs/adr/0003-service-architecture.md) (idempotent uploads, d
 detection across workers, retries and a dead-letter queue) and
 [ADR 0004](docs/adr/0004-object-storage-seaweedfs.md) (why SeaweedFS instead of MinIO).
 
+## Provision a server with Ansible
+
+`infra/ansible` turns a fresh Ubuntu 24.04 host into a hardened Docker host: base tools, SSH with
+keys only and no root, ufw deny-by-default, fail2ban, unattended security upgrades, Docker Engine.
+Locally the "server" is a systemd container reached over SSH ([ADR 0006](docs/adr/0006-ansible-target-host.md)).
+
+```bash
+make install       # includes ansible-core, ansible-lint, molecule
+make ansible-deps  # collections
+make host-up       # local server, SSH on localhost:2222
+make provision     # run the playbook; run it again: the second run must report changed=0
+make molecule      # converge + idempotence + verify in a throwaway container
+```
+
 ## Roadmap
 
 - [x] Core: generator, extraction, validation, evaluation, CI
 - [x] Service: FastAPI + Redis/RQ workers + PostgreSQL + S3 storage, review queue
 - [x] CI/CD: images on GHCR with SBOM, Trivy gate, SHA-pinned actions, Dependabot, protected `main`
-- [ ] Ansible: provision an Ubuntu VM (hardening, Docker, backups), Molecule tests
+- [x] Ansible: base, hardening and Docker roles, Molecule-tested and idempotent
+- [ ] Ansible: backup and monitoring agent roles
 - [ ] Terraform: deploy the stack (dev/staging), plan on pull requests
 - [ ] Monitoring (Prometheus + Grafana) and a measured backup restore
 - [ ] Optional: LLM fallback for low-confidence fields, compared on the same report
@@ -114,3 +130,4 @@ detection across workers, retries and a dead-letter queue) and
 - [ADR 0003: Service architecture](docs/adr/0003-service-architecture.md)
 - [ADR 0004: SeaweedFS instead of MinIO](docs/adr/0004-object-storage-seaweedfs.md)
 - [ADR 0005: CI/CD and supply-chain security](docs/adr/0005-ci-cd-and-supply-chain.md)
+- [ADR 0006: Ansible target host](docs/adr/0006-ansible-target-host.md)

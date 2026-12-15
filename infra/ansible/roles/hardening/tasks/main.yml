@@ -1,0 +1,73 @@
+---
+- name: Install security packages
+  ansible.builtin.apt:
+    name:
+      - ufw
+      - fail2ban
+      - python3-systemd   # lets fail2ban read SSH logins from the systemd journal
+      - unattended-upgrades
+    state: present
+
+# sshd refuses to check a config without this directory; it normally appears only while
+# the ssh service runs, so make sure it exists before the validation below.
+- name: Ensure the sshd runtime directory exists
+  ansible.builtin.file:
+    path: /run/sshd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# SSH: keys only, no root login. A drop-in file wins over the defaults in sshd_config,
+# and sshd checks the file before it is put in place, so a typo cannot lock us out.
+- name: Harden the SSH server
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Restart ssh
+
+- name: Ban addresses that keep failing SSH logins
+  ansible.builtin.template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart fail2ban
+
+- name: Keep fail2ban running
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true
+
+- name: Install security updates automatically
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure the firewall
+  when: hardening_firewall | bool
+  block:
+    # Allow the ports before turning the firewall on, so SSH is never cut off.
+    - name: Allow the listed TCP ports
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop: "{{ hardening_allowed_tcp_ports }}"
+
+    - name: Deny other incoming traffic and enable the firewall
+      community.general.ufw:
+        state: enabled
+        policy: deny
+        direction: incoming

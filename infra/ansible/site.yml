@@ -1,0 +1,9 @@
+---
+# Bring a fresh Ubuntu host to the state the app needs:  make provision
+- name: Prepare InvoiceLens hosts
+  hosts: app_hosts
+  become: true
+  roles:
+    - role: base
+    - role: hardening
+    - role: docker
