@@ -26,9 +26,14 @@
     url: "https://github.com/prometheus/node_exporter/releases/download/v{{ monitoring_agent_version }}/{{ monitoring_agent_release }}.tar.gz"
     dest: "{{ monitoring_agent_install_dir }}/{{ monitoring_agent_release }}.tar.gz"
     checksum: "sha256:{{ monitoring_agent_checksums[monitoring_agent_arch] }}"
+    timeout: 60
     owner: root
     group: root
     mode: "0644"
+  register: monitoring_agent_download
+  until: monitoring_agent_download is succeeded
+  retries: 3
+  delay: 5
 
 - name: Unpack the release
   ansible.builtin.unarchive:
@@ -38,20 +43,8 @@
     owner: root
     group: root
     creates: "{{ monitoring_agent_install_dir }}/{{ monitoring_agent_release }}/node_exporter"
-- name: Download the node_exporter release
-  ansible.builtin.get_url:
-    url: "https://github.com/prometheus/node_exporter/releases/download/v{{ monitoring_agent_version }}/{{ monitoring_agent_release }}.tar.gz"
-    dest: "{{ monitoring_agent_install_dir }}/{{ monitoring_agent_release }}.tar.gz"
-    checksum: "sha256:{{ monitoring_agent_checksums[monitoring_agent_arch] }}"
-    timeout: 60
-    owner: root
-    group: root
-    mode: "0644"
-  register: monitoring_agent_download
-  until: monitoring_agent_download is succeeded
-  retries: 3
-  delay: 5
-#Each version keeps its own directory; the link says which one runs, so an upgrade or a
+
+# Each version keeps its own directory; the link says which one runs, so an upgrade or a
 # rollback is a one-line change.
 - name: Point /usr/local/bin/node_exporter at this version
   ansible.builtin.file:
