@@ -101,12 +101,13 @@ detection across workers, retries and a dead-letter queue) and
 ## Provision a server with Ansible
 
 `infra/ansible` turns a fresh Ubuntu 24.04 host into a hardened Docker host: base tools, SSH with
-keys only and no root, ufw deny-by-default, fail2ban, unattended security upgrades, Docker Engine.
+keys only and no root, ufw deny-by-default, fail2ban, unattended security upgrades, Docker Engine, and Prometheus
+node_exporter for host metrics (port 9100, closed to other machines by default).
 Locally the "server" is a systemd container reached over SSH ([ADR 0006](docs/adr/0006-ansible-target-host.md)).
 
 ```bash
 make install       # includes ansible (with its collections), ansible-lint, molecule
-make host-up       # local server, SSH on localhost:2222
+make host-up       # local server, waits until SSH answers on localhost:2222
 make provision     # run the playbook; run it again: the second run must report changed=0
 make molecule      # converge + idempotence + verify in a throwaway container
 ```
@@ -116,8 +117,8 @@ make molecule      # converge + idempotence + verify in a throwaway container
 - [x] Core: generator, extraction, validation, evaluation, CI
 - [x] Service: FastAPI + Redis/RQ workers + PostgreSQL + S3 storage, review queue
 - [x] CI/CD: images on GHCR with SBOM, Trivy gate, SHA-pinned actions, Dependabot, protected `main`
-- [x] Ansible: base, hardening and Docker roles, Molecule-tested and idempotent
-- [ ] Ansible: backup and monitoring agent roles
+- [x] Ansible: base, hardening, Docker and node_exporter roles, Molecule-tested and idempotent
+- [ ] Ansible: backup role with Ansible Vault (after Terraform puts the database on the host)
 - [ ] Terraform: deploy the stack (dev/staging), plan on pull requests
 - [ ] Monitoring (Prometheus + Grafana) and a measured backup restore
 - [ ] Optional: LLM fallback for low-confidence fields, compared on the same report
@@ -130,3 +131,4 @@ make molecule      # converge + idempotence + verify in a throwaway container
 - [ADR 0004: SeaweedFS instead of MinIO](docs/adr/0004-object-storage-seaweedfs.md)
 - [ADR 0005: CI/CD and supply-chain security](docs/adr/0005-ci-cd-and-supply-chain.md)
 - [ADR 0006: Ansible target host](docs/adr/0006-ansible-target-host.md)
+- [ADR 0007: Host metrics agent; backup after Terraform](docs/adr/0007-monitoring-agent-and-backup-order.md)

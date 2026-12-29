@@ -1,0 +1,78 @@
+---
+- name: Create the node_exporter system group
+  ansible.builtin.group:
+    name: node_exporter
+    system: true
+
+- name: Create the node_exporter system user
+  ansible.builtin.user:
+    name: node_exporter
+    group: node_exporter
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: Create the install directory
+  ansible.builtin.file:
+    path: "{{ monitoring_agent_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# get_url checks the SHA-256 and skips the download when the file is already there and matches.
+- name: Download the node_exporter release
+  ansible.builtin.get_url:
+    url: "https://github.com/prometheus/node_exporter/releases/download/v{{ monitoring_agent_version }}/{{ monitoring_agent_release }}.tar.gz"
+    dest: "{{ monitoring_agent_install_dir }}/{{ monitoring_agent_release }}.tar.gz"
+    checksum: "sha256:{{ monitoring_agent_checksums[monitoring_agent_arch] }}"
+    timeout: 60
+    owner: root
+    group: root
+    mode: "0644"
+  register: monitoring_agent_download
+  until: monitoring_agent_download is succeeded
+  retries: 3
+  delay: 5
+
+- name: Unpack the release
+  ansible.builtin.unarchive:
+    src: "{{ monitoring_agent_install_dir }}/{{ monitoring_agent_release }}.tar.gz"
+    dest: "{{ monitoring_agent_install_dir }}"
+    remote_src: true
+    owner: root
+    group: root
+    creates: "{{ monitoring_agent_install_dir }}/{{ monitoring_agent_release }}/node_exporter"
+
+# Each version keeps its own directory; the link says which one runs, so an upgrade or a
+# rollback is a one-line change.
+- name: Point /usr/local/bin/node_exporter at this version
+  ansible.builtin.file:
+    src: "{{ monitoring_agent_install_dir }}/{{ monitoring_agent_release }}/node_exporter"
+    dest: /usr/local/bin/node_exporter
+    state: link
+  notify: Restart node_exporter
+
+- name: Install the systemd unit
+  ansible.builtin.template:
+    src: node_exporter.service.j2
+    dest: /etc/systemd/system/node_exporter.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart node_exporter
+
+- name: Keep node_exporter running
+  ansible.builtin.systemd_service:
+    name: node_exporter
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Let the listed sources reach the metrics port
+  community.general.ufw:
+    rule: allow
+    from_ip: "{{ item }}"
+    port: "{{ monitoring_agent_port | string }}"
+    proto: tcp
+  loop: "{{ monitoring_agent_allowed_sources }}"

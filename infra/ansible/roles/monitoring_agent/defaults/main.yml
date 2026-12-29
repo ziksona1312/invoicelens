@@ -1,0 +1,19 @@
+---
+# Prometheus node_exporter from the upstream release, checked against a pinned SHA-256
+# (from the release's sha256sums.txt). A new version means a new version and new checksums.
+monitoring_agent_version: "1.13.1"
+monitoring_agent_checksums:
+  amd64: "5c00c5234f1ee45900b25539a5a0ab82146a098c15c16a4ec3bc855b597a6477"
+  arm64: "96d82b3b261803f89815b325601cbbc58f49cd8265617bfde1527211934bdd48"
+monitoring_agent_arch_map:
+  x86_64: amd64
+  aarch64: arm64
+monitoring_agent_arch: "{{ monitoring_agent_arch_map[ansible_facts['architecture']] }}"
+monitoring_agent_release: "node_exporter-{{ monitoring_agent_version }}.linux-{{ monitoring_agent_arch }}"
+monitoring_agent_install_dir: /opt/node_exporter
+
+monitoring_agent_port: 9100
+monitoring_agent_listen_address: "0.0.0.0:{{ monitoring_agent_port }}"
+# Addresses or networks the firewall lets reach the port. Empty: the port stays closed to
+# other machines, so only the host itself can read the metrics.
+monitoring_agent_allowed_sources: []

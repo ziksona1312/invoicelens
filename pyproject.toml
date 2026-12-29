@@ -1,6 +1,6 @@
 [project]
 name = "invoicelens"
-version = "0.3.0"
+version = "0.4.0"
 description = "Invoice intake pipeline: OCR, extraction, validation, measured accuracy."
 requires-python = ">=3.11"
 dependencies = [

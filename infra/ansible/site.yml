@@ -7,3 +7,4 @@
     - role: base
     - role: hardening
     - role: docker
+    - role: monitoring_agent

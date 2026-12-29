@@ -29,15 +29,30 @@
           - "'deny (incoming)' in ufw_status.stdout"
           - "'22/tcp' in ufw_status.stdout"
           - "'8080/tcp' in ufw_status.stdout"
+          - "'9100' not in ufw_status.stdout"   # metrics stay closed to other machines
 
     - name: Read service states
       ansible.builtin.service_facts:
 
-    - name: Fail2ban and Docker are running
+    - name: Fail2ban, Docker and node_exporter are running
       ansible.builtin.assert:
         that:
           - ansible_facts.services['fail2ban.service'].state == 'running'
           - ansible_facts.services['docker.service'].state == 'running'
+          - ansible_facts.services['node_exporter.service'].state == 'running'
+
+    - name: Read the host metrics the way Prometheus will
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9100/metrics
+        return_content: true
+      register: metrics
+
+    - name: Node_exporter reports its version and real host data
+      ansible.builtin.assert:
+        that:
+          - "'node_exporter_build_info' in metrics.content"
+          - "'version=\"1.13.1\"' in metrics.content"
+          - "'node_memory_MemTotal_bytes' in metrics.content"
 
     - name: Run a container through the new Docker Engine
       ansible.builtin.command: docker run --rm hello-world

@@ -43,18 +43,27 @@ load: ## Upload 50 generated invoices to the running stack and check decisions
 # ---------- phase 4: Ansible (run from WSL, Docker Desktop on)
 ANSIBLE_DIR := infra/ansible
 SSH_KEY := $(HOME)/.ssh/invoicelens_ed25519
+SSH_OPTS := -i $(SSH_KEY) -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR
 
 ssh-key: ## Create the SSH key Ansible logs in with (once)
 	@test -f $(SSH_KEY) || ssh-keygen -t ed25519 -N "" -C "invoicelens-ansible" -f $(SSH_KEY)
 
-host-up: ssh-key ## Start the local "server" container (SSH on localhost:2222)
+host-up: ssh-key ## Start the local "server" container and wait until SSH answers on localhost:2222
 	docker compose -f infra/host/compose.yml up -d --build
+	@echo "Waiting for SSH on localhost:2222 ..."
+	@for i in $$(seq 1 60); do \
+		if ssh $(SSH_OPTS) -o BatchMode=yes -o ConnectTimeout=2 ansible@localhost true 2>/dev/null; then \
+			echo "SSH is ready after $$i s"; exit 0; \
+		fi; \
+		sleep 1; \
+	done; \
+	echo "SSH did not answer within 60 s. Look at: docker compose -f infra/host/compose.yml logs" >&2; exit 1
 
 host-down: ## Stop the local server (add -v to wipe it: docker compose -f infra/host/compose.yml down -v)
 	docker compose -f infra/host/compose.yml down
 
 host-ssh: ## Open a shell on the local server over SSH
-	ssh -i $(SSH_KEY) -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null ansible@localhost
+	ssh $(SSH_OPTS) ansible@localhost
 
 ansible-deps: ## Only with ansible-core alone: install collections from Galaxy (make install already bundles them)
 	cd $(ANSIBLE_DIR) && ansible-galaxy collection install -r requirements.yml
