@@ -1,0 +1,9 @@
+---
+# TCP ports the firewall lets in. Everything else inbound is dropped.
+hardening_allowed_tcp_ports:
+  - 22
+hardening_firewall: true
+# fail2ban: ban an address for 10 minutes after 5 failed SSH logins in 10 minutes.
+hardening_fail2ban_maxretry: 5
+hardening_fail2ban_findtime: 10m
+hardening_fail2ban_bantime: 10m

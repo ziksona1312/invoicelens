@@ -1,0 +1,49 @@
+---
+# Checks the result, not the tasks: the host must behave like a hardened Docker host.
+- name: Verify the provisioned host
+  hosts: app_hosts
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Read the effective SSH server settings
+      ansible.builtin.command: sshd -T
+      register: sshd_settings
+      changed_when: false
+
+    - name: SSH accepts keys only and refuses root
+      ansible.builtin.assert:
+        that:
+          - "'passwordauthentication no' in sshd_settings.stdout"
+          - "'permitrootlogin no' in sshd_settings.stdout"
+          - "'maxauthtries 3' in sshd_settings.stdout"
+
+    - name: Read the firewall status
+      ansible.builtin.command: ufw status verbose
+      register: ufw_status
+      changed_when: false
+
+    - name: Firewall is on, denies by default, allows SSH and the app
+      ansible.builtin.assert:
+        that:
+          - "'Status: active' in ufw_status.stdout"
+          - "'deny (incoming)' in ufw_status.stdout"
+          - "'22/tcp' in ufw_status.stdout"
+          - "'8080/tcp' in ufw_status.stdout"
+
+    - name: Read service states
+      ansible.builtin.service_facts:
+
+    - name: Fail2ban and Docker are running
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['fail2ban.service'].state == 'running'
+          - ansible_facts.services['docker.service'].state == 'running'
+
+    - name: Run a container through the new Docker Engine
+      ansible.builtin.command: docker run --rm hello-world
+      register: hello
+      changed_when: false
+
+    - name: The container printed its greeting
+      ansible.builtin.assert:
+        that: "'Hello from Docker!' in hello.stdout"

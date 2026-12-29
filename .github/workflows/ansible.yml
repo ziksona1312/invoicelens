@@ -1,0 +1,39 @@
+name: ansible
+
+# Runs only when the infrastructure code changes, so it is not a required check on main.
+on:
+  pull_request:
+    paths: ["infra/ansible/**", "infra/host/**", ".github/workflows/ansible.yml"]
+  push:
+    branches: [main]
+    paths: ["infra/ansible/**", "infra/host/**", ".github/workflows/ansible.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  molecule:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/ansible
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      # The "ansible" package bundles the collections the roles use, so CI never depends on
+      # galaxy.ansible.com being up (it returned 503 on 2026-12-29). See ADR 0006.
+      - name: Install Ansible, ansible-lint and Molecule
+        run: pip install "ansible>=15" "ansible-lint>=25" "molecule>=25" "molecule-plugins[docker]>=25"
+      - name: ansible-lint
+        run: ansible-lint
+      - name: Build the host image Molecule tests against
+        run: docker build -t invoicelens-host:local ../host
+      - name: Molecule (converge, idempotence, verify)
+        run: molecule test
+        env:
+          PY_COLORS: "1"
+          ANSIBLE_FORCE_COLOR: "1"

@@ -1,0 +1,5 @@
+---
+# Ports open in the firewall: SSH and the app (phase 5 publishes it on 8080).
+hardening_allowed_tcp_ports:
+  - 22
+  - 8080

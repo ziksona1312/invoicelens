@@ -24,6 +24,14 @@ service = [
     "boto3>=1.35",
     "prometheus-client>=0.21",
 ]
+infra = [
+    # Ansible controller + tests (phase 4). The "ansible" package is ansible-core plus the
+    # collections the roles use, so nothing has to come from Galaxy. Needs Python 3.12+.
+    "ansible>=15",
+    "ansible-lint>=25",
+    "molecule>=25",
+    "molecule-plugins[docker]>=25",
+]
 dev = [
     "pytest>=8",
     "ruff>=0.5",

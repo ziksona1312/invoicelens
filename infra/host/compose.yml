@@ -1,0 +1,28 @@
+# The local "server" for phase 4 and 5:  make host-up
+# SSH: ssh -i ~/.ssh/invoicelens_ed25519 -p 2222 ansible@localhost
+name: invoicelens-host
+
+services:
+  host:
+    build: .
+    image: invoicelens-host:local
+    hostname: invoicelens-host
+    privileged: true          # systemd and the Docker Engine inside need it
+    cgroup: host              # systemd needs the host cgroup namespace (cgroup v2)
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+      - docker-data:/var/lib/docker        # Docker inside needs a real filesystem, not overlay
+      - containerd-data:/var/lib/containerd   # Docker 29 keeps images here (containerd image store)
+      - ${HOME}/.ssh/invoicelens_ed25519.pub:/home/ansible/.ssh/authorized_keys:ro
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+    ports:
+      - "2222:22"     # SSH for Ansible
+      - "8080:8080"   # the app, once phase 5 deploys it here
+    restart: unless-stopped
+
+volumes:
+  docker-data:
+  containerd-data:

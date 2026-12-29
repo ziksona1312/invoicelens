@@ -12,3 +12,7 @@ data/
 *.vault
 *.egg-info/
 dump.rdb
+
+# Ansible / Molecule caches
+.ansible/
+infra/ansible/.cache/
