@@ -1,4 +1,6 @@
-# ansible-galaxy collection install -r requirements.yml
+# The collections the roles and the Molecule docker driver use, with minimum versions.
+# "make install" already provides them through the "ansible" package (no Galaxy needed).
+# Only with ansible-core alone: ansible-galaxy collection install -r requirements.yml
 collections:
   - name: community.general   # ufw
     version: ">=10.0.0"

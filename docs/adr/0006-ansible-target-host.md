@@ -42,3 +42,8 @@ zero, and everything must be reproducible from the repository.
   host-key checking off. A real inventory keeps it on.
 - Docker inside the container stores data on a named volume, because Docker on top of the
   container's overlay filesystem does not work reliably.
+- Collections come from the `ansible` package on PyPI, not from Galaxy. On 2026-12-29
+  galaxy.ansible.com returned HTTP 503 and the CI job failed before any test ran, so the build
+  no longer depends on it. The cost is a larger install (about 50 MB instead of 3 MB) and
+  collection versions that move with the `ansible` release; `requirements.yml` still records
+  the minimum versions the roles need.

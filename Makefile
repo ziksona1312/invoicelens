@@ -56,7 +56,7 @@ host-down: ## Stop the local server (add -v to wipe it: docker compose -f infra/
 host-ssh: ## Open a shell on the local server over SSH
 	ssh -i $(SSH_KEY) -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null ansible@localhost
 
-ansible-deps: ## Install the Ansible collections the roles use
+ansible-deps: ## Only with ansible-core alone: install collections from Galaxy (make install already bundles them)
 	cd $(ANSIBLE_DIR) && ansible-galaxy collection install -r requirements.yml
 
 provision: ## Run the playbook against the local server (run it twice: the 2nd run must report changed=0)

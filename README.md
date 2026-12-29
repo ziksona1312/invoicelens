@@ -105,8 +105,7 @@ keys only and no root, ufw deny-by-default, fail2ban, unattended security upgrad
 Locally the "server" is a systemd container reached over SSH ([ADR 0006](docs/adr/0006-ansible-target-host.md)).
 
 ```bash
-make install       # includes ansible-core, ansible-lint, molecule
-make ansible-deps  # collections
+make install       # includes ansible (with its collections), ansible-lint, molecule
 make host-up       # local server, SSH on localhost:2222
 make provision     # run the playbook; run it again: the second run must report changed=0
 make molecule      # converge + idempotence + verify in a throwaway container

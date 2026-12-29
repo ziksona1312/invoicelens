@@ -25,8 +25,9 @@ service = [
     "prometheus-client>=0.21",
 ]
 infra = [
-    # Ansible controller + tests (phase 4). ansible-core 2.20+ needs Python 3.12+.
-    "ansible-core>=2.20",
+    # Ansible controller + tests (phase 4). The "ansible" package is ansible-core plus the
+    # collections the roles use, so nothing has to come from Galaxy. Needs Python 3.12+.
+    "ansible>=15",
     "ansible-lint>=25",
     "molecule>=25",
     "molecule-plugins[docker]>=25",
