@@ -112,6 +112,21 @@ make provision     # run the playbook; run it again: the second run must report 
 make molecule      # converge + idempotence + verify in a throwaway container
 ```
 
+## Deploy the app with Terraform
+
+Ansible prepares the host; Terraform puts the app on it: a private network, Postgres, Redis,
+SeaweedFS, the API on port 8080 and two workers, from the release image pinned by digest.
+Terraform reaches Docker on the host over SSH ([ADR 0008](docs/adr/0008-terraform-deploys-the-app.md)).
+
+```bash
+make host-up && make provision   # the host from phase 4
+make tf-init                     # once: download the Docker provider
+make tf-plan                     # what would change
+make deploy                      # create it (secrets are generated into a gitignored file)
+make load API=http://localhost:8080
+make destroy                     # remove it again, volumes included
+```
+
 ## Roadmap
 
 - [x] Core: generator, extraction, validation, evaluation, CI
@@ -119,7 +134,8 @@ make molecule      # converge + idempotence + verify in a throwaway container
 - [x] CI/CD: images on GHCR with SBOM, Trivy gate, SHA-pinned actions, Dependabot, protected `main`
 - [x] Ansible: base, hardening, Docker and node_exporter roles, Molecule-tested and idempotent
 - [ ] Ansible: backup role with Ansible Vault (after Terraform puts the database on the host)
-- [ ] Terraform: deploy the stack (dev/staging), plan on pull requests
+- [x] Terraform: deploy the stack onto the provisioned host (modules, image pinned by digest)
+- [ ] Terraform: remote state with locking, staging environment, checks on pull requests
 - [ ] Monitoring (Prometheus + Grafana) and a measured backup restore
 - [ ] Optional: LLM fallback for low-confidence fields, compared on the same report
 
@@ -132,3 +148,4 @@ make molecule      # converge + idempotence + verify in a throwaway container
 - [ADR 0005: CI/CD and supply-chain security](docs/adr/0005-ci-cd-and-supply-chain.md)
 - [ADR 0006: Ansible target host](docs/adr/0006-ansible-target-host.md)
 - [ADR 0007: Host metrics agent; backup after Terraform](docs/adr/0007-monitoring-agent-and-backup-order.md)
+- [ADR 0008: Terraform deploys the app onto the host](docs/adr/0008-terraform-deploys-the-app.md)

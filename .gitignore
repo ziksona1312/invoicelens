@@ -7,6 +7,9 @@ data/
 *.tfstate
 *.tfstate.*
 .terraform/
+.terraform.tfstate.lock.info
+# Terraform secrets per environment (make tf-secrets); the provider lock file IS committed
+infra/terraform/**/secrets.auto.tfvars
 .vagrant/
 .env
 *.vault
